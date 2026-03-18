@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SonicScript: The Multi-Character Audio Booth</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { background-color: #121212; color: #ffffff; }
+        .card { background-color: #1e1e1e; border: none; }
+        .form-control, .form-select { background-color: #2d2d2d; color: #fff; border: 1px solid #444; }
+        .form-control:focus, .form-select:focus { background-color: #3d3d3d; color: #fff; box-shadow: none; border-color: #0d6efd; }
+    </style>
+</head>
+<body class="container py-5">
+    <h1 class="mb-2 text-center text-primary">SonicScript</h1>
+    <p class="text-center text-muted mb-5">The Multi-Character Audio Booth</p>
+
+    <div id="script-container" class="mb-4"></div>
+
+    <div class="d-flex gap-2 mb-4">
+        <button class="btn btn-outline-light" onclick="addLine()">+ Add Line</button>
+        <button class="btn btn-primary" onclick="generateAudio()">Generate Audio</button>
+    </div>
+
+    <div id="results" class="mt-5">
+        <h3 class="mb-3 border-bottom border-secondary pb-2">Audio Output</h3>
+        <div id="audio-list" class="d-flex flex-column gap-3"></div>
+    </div>
+
+    <script>
+        const API_KEY = "ap2_db75fbb2-3ae3-4dd0-9865-293c0bab5319";
+        
+        const VOICE_OPTIONS = [
+            { id: "en-US-terrell", name: "Terrell (Male, Energetic)" },
+            { id: "en-US-marcus", name: "Marcus (Male, Deep)" },
+            { id: "en-US-natalie", name: "Natalie (Female, Clear)" },
+            { id: "en-UK-hazel", name: "Hazel (Female, British)" }
+        ];
+
+        let lineCount = 0;
+
+        function addLine() {
+            lineCount++;
+            const div = document.createElement('div');
+            div.className = 'card p-3 mb-3 script-line';
+            div.id = `line-${lineCount}`;
+            
+            let voiceOptionsHTML = VOICE_OPTIONS.map(v => `<option value="${v.id}">${v.name}</option>`).join('');
+
+            div.innerHTML = `
+                <div class="row g-2">
+                    <div class="col-md-3">
+                        <label class="form-label text-muted small mb-1">Character Voice</label>
+                        <select class="form-select voice-select">
+                            ${voiceOptionsHTML}
+                        </select>
+                    </div>
+                    <div class="col-md-8">
+                        <label class="form-label text-muted small mb-1">Dialogue Text</label>
+                        <textarea class="form-control dialogue-text" rows="2" placeholder="Enter script line here..."></textarea>
+                    </div>
+                    <div class="col-md-1 d-flex align-items-end">
+                        <button class="btn btn-outline-danger w-100 h-50" onclick="document.getElementById('line-${lineCount}').remove()">X</button>
+                    </div>
+                </div>
+            `;
+            document.getElementById('script-container').appendChild(div);
+        }
+
+        async function generateAudio() {
+            const lines = document.querySelectorAll('.script-line');
+            const resultsDiv = document.getElementById('audio-list');
+            resultsDiv.innerHTML = '<div class="spinner-border text-primary" role="status"><span class="visually-hidden">Loading...</span></div>';
+
+            let outputHTML = '';
+
+            for (let i = 0; i < lines.length; i++) {
+                const voiceId = lines[i].querySelector('.voice-select').value;
+                const text = lines[i].querySelector('.dialogue-text').value;
+
+                if (!text.trim()) continue;
+
+                try {
+                    const response = await fetch('https://api.murf.ai/v1/speech/generate', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json',
+                            'api-key': API_KEY
+                        },
+                        body: JSON.stringify({
+                            voiceId: voiceId,
+                            style: "Conversational",
+                            text: text,
+                            rate: 0,
+                            pitch: 0,
+                            sampleRate: 48000,
+                            format: "MP3",
+                            channelType: "MONO"
+                        })
+                    });
+
+                    const data = await response.json();
+                    
+                    if (response.ok && data.audioFile) {
+                        outputHTML += `
+                            <div class="card p-3 border-start border-primary border-4">
+                                <p class="mb-2 small text-muted"><strong>Voice:</strong> ${voiceId} <br/> <strong>Line:</strong> "${text}"</p>
+                                <audio controls src="${data.audioFile}" class="w-100"></audio>
+                            </div>
+                        `;
+                    } else {
+                        outputHTML += `<div class="alert alert-danger bg-dark text-danger border-danger">Error on line ${i + 1}: ${data.message || 'API request failed.'}</div>`;
+                    }
+                } catch (error) {
+                    outputHTML += `<div class="alert alert-danger bg-dark text-danger border-danger">Network Error on line ${i + 1}: ${error.message}</div>`;
+                }
+            }
+            
+            resultsDiv.innerHTML = outputHTML || '<p class="text-muted">No audio generated. Please check your script lines and API key quota.</p>';
+        }
+
+        addLine();
+    </script>
+</body>
+</html>
