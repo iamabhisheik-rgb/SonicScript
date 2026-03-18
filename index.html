@@ -14,7 +14,12 @@
 </head>
 <body class="container py-5">
     <h1 class="mb-2 text-center text-primary">SonicScript</h1>
-    <p class="text-center text-muted mb-5">The Multi-Character Audio Booth</p>
+    <p class="text-center text-muted mb-4">The Multi-Character Audio Booth</p>
+
+    <div class="card p-3 mb-4 border-warning">
+        <label class="form-label text-warning small mb-1">Enter Murf API Key (Secure: Not saved to code)</label>
+        <input type="password" id="api-key-input" class="form-control" placeholder="Paste ap2_... here" value="ap2_3c1a8cf3-6bc5-4e20-9c53-65cd5932c8cd">
+    </div>
 
     <div id="script-container" class="mb-4"></div>
 
@@ -29,8 +34,6 @@
     </div>
 
     <script>
-        const API_KEY = "ap2_db75fbb2-3ae3-4dd0-9865-293c0bab5319";
-        
         const VOICE_OPTIONS = [
             { id: "en-US-terrell", name: "Terrell (Male, Energetic)" },
             { id: "en-US-marcus", name: "Marcus (Male, Deep)" },
@@ -69,8 +72,15 @@
         }
 
         async function generateAudio() {
-            const lines = document.querySelectorAll('.script-line');
+            const API_KEY = document.getElementById('api-key-input').value.trim();
             const resultsDiv = document.getElementById('audio-list');
+            
+            if (!API_KEY) {
+                resultsDiv.innerHTML = '<div class="alert alert-warning">Please enter your Murf API Key at the top.</div>';
+                return;
+            }
+
+            const lines = document.querySelectorAll('.script-line');
             resultsDiv.innerHTML = '<div class="spinner-border text-primary" role="status"><span class="visually-hidden">Loading...</span></div>';
 
             let outputHTML = '';
@@ -118,7 +128,7 @@
                 }
             }
             
-            resultsDiv.innerHTML = outputHTML || '<p class="text-muted">No audio generated. Please check your script lines and API key quota.</p>';
+            resultsDiv.innerHTML = outputHTML || '<p class="text-muted">No audio generated.</p>';
         }
 
         addLine();
